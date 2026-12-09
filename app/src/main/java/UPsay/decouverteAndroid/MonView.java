@@ -103,7 +103,9 @@ public class MonView extends View {
             return true;
         });
 
-        // Étape 6 : Accéléromètre (Axe X -> monte/descend, Axe Y -> droite/gauche, Axe Z ignoré)
+        // Étape 6 : Accéléromètre
+        // - Rotation sur l'axe Y (gauche/droite, rawX) -> déplacement horizontal (xText)
+        // - Rotation sur l'axe X (haut/bas, rawY) -> déplacement vertical (yText)
         SensorManager sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
             Sensor accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -111,16 +113,20 @@ public class MonView extends View {
                 SensorEventListener sensorEventListener = new SensorEventListener() {
                     @Override
                     public void onSensorChanged(SensorEvent event) {
-                        pencheX = (int) event.values[0];
-                        pencheY = (int) event.values[1];
-                        // event.values[2] (Z) est ignoré
+                        float rawX = event.values[0];
+                        float rawY = event.values[1];
 
-                        // Inversion des signes pour que le texte suive le sens naturel de l'inclinaison
-                        float deltaX = -event.values[1]; // Y axis -> horizontal
-                        float deltaY = -event.values[0]; // X axis -> vertical
+                        pencheX = (int) rawX;
+                        pencheY = (int) rawY;
 
-                        xText += deltaX * 2.0f;
-                        yText += deltaY * 2.0f;
+                        // Zone morte à plat (< 0.5 m/s²)
+                        float tiltX = (Math.abs(rawX) < 0.5f) ? 0f : rawX;
+                        float tiltY = (Math.abs(rawY) < 0.5f) ? 0f : rawY;
+
+                        // Rotation axe Y (tiltX/rawX) -> mouvement horizontal xText
+                        // Rotation axe X (tiltY/rawY) -> mouvement vertical yText
+                        xText += -tiltX * 2.0f;
+                        yText += tiltY * 2.0f;
 
                         int w = getWidth();
                         int h = getHeight();
